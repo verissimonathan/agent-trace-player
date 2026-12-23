@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Trace Player · Observatório</title>
+<style>
+body{margin:6vh auto;padding:0 5%;max-width:980px;background:#0d1521;color:#f0f5fc;font:17px/1.55 system-ui}small,output{color:#79dfcc;font:14px monospace}h1{font-size:clamp(26px,5vw,48px);letter-spacing:-.04em;line-height:1.1}section,article{padding:22px;border:1px solid #35465e;border-radius:12px;background:#141f30}main{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin:15px 0}button{font:inherit;border:0;border-radius:6px;background:#273952;color:white;padding:7px 14px;cursor:pointer;margin:3px}button:first-child{background:#79dfcc;color:#102438}input{width:100%;accent-color:#79dfcc}p{padding:10px;background:#233146;border-radius:8px;font-size:15px}p.user{background:#183e42;margin-left:12%}p.agent{margin-right:12%}h2{font-size:20px}li{font-size:14px;margin:8px 0}li:last-child{color:#79dfcc}ol{padding-left:22px}@media(max-width:650px){main{grid-template-columns:1fr}}
+</style>
+<small>AGENT TRACE PLAYER　 /　 DEMO 01</small>
+<h1>Uma reserva no observatório</h1>
+<section><output id="step"></output><h2 id="route"></h2><div id="detail"></div>
+<input type="range" min="0" value="1" aria-label="Etapa" id="seek">
+<nav><button id="play">Reproduzir</button><button id="prev">Anterior</button><button id="next">Próxima</button><button id="reset">Reiniciar</button></nav></section>
+<main><article><small>CONVERSA</small><div id="chat"></div></article><article><small id="owner"></small><ol id="trace"></ol></article></main>
+<script type="module">
+import {createPlayer} from './js/player.js'
+import {stateAt} from './js/engine.js'
+import {steps} from './js/scenario.js'
+const el=id=>document.getElementById(id)
+const line=(tag,text,role='')=>{const node=document.createElement(tag);node.textContent=text;node.className=role;return node}
+el('seek').max=steps.length
+const player=createPlayer({total:steps.length,intervalMs:1750,onChange({cursor,total,playing}){
+  const {current,chat,sessionOwner,done}=stateAt(steps,cursor)
+  el('step').textContent='ETAPA '+cursor+' / '+total
+  el('route').textContent=current ? current.from+' → '+current.to : 'Aguardando visitante'
+  el('detail').textContent=current?.text || 'Inicie a simulação.'
+  el('owner').textContent='RESPONSÁVEL · '+(sessionOwner||'Recepção')
+  el('chat').replaceChildren(...chat.map(c=>line('p',c.text,c.role)))
+  el('trace').replaceChildren(...done.map(s=>line('li',s.from+' → '+s.to)))
+  el('play').textContent=playing?'Pausar':'Reproduzir'
+  el('play').onclick=()=>playing?player.pause():player.play()
+  el('seek').value=cursor
+}})
+for(const id of ['prev','next','reset'])el(id).onclick=()=>player[id]()
+el('seek').oninput=e=>player.seek(Number(e.target.value))
+player.seek(1)
+</script></html>
